@@ -92,8 +92,8 @@ static func _get_config(file_path:String) -> Dictionary:
 	if FileAccess.file_exists(file_path):
 		var file = FileAccess.open(file_path, FileAccess.READ)
 		var content := file.get_as_text()
-		var config:Dictionary = str_to_var(content)
-		if config: return config
+		var config = str_to_var(content)
+		if config is Dictionary: return config
 	return {}
 
 
