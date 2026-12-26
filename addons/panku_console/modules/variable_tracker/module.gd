@@ -55,20 +55,26 @@ func _update_project_singleton_files() -> void:
 	_user_singleton_files.clear()
 	for property in ProjectSettings.get_property_list():
 		if property.name.begins_with(PROJECT_AUTOLOAD_PREFIX):
-			_user_singleton_files.append(ProjectSettings.get_setting(property.name).trim_prefix("*"))
+			var file: String = ProjectSettings.get_setting(property.name).trim_prefix("*")
+			# Since Godot 4.4 autoloads can be stored as UIDs.
+			if file.begins_with("uid://"):
+				var uid := ResourceUID.text_to_id(file)
+				if ResourceUID.has_id(uid):
+					file = ResourceUID.get_id_path(uid)
+			_user_singleton_files.append(file)
 
 
 # Check if given node is autoload singleton.
 func _is_singleton(node: Node) -> bool:
+	# Comparing scene file and script file with list of autoload files
+	# from project settings. I'm not sure that approach hundred percent perfect,
+	# but it works so far.
 	if node.scene_file_path in _user_singleton_files:
 		return true
 
 	var script = node.get_script()
-	if script:
-		var uid_int := ResourceLoader.get_resource_uid(script.get_path())
-		var uid := ResourceUID.id_to_text(uid_int)
-		if (script.get_path() in _user_singleton_files) or (uid in _user_singleton_files):
-			return true
+	if script and (script.get_path() in _user_singleton_files):
+		return true
 
 	return false
 
