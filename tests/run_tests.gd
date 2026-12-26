@@ -206,3 +206,20 @@ func test_log_levels() -> void:
 
 	monitor._emit_line("SCRIPT ERROR: oops")
 	check(logs["error"].back(), "oops", "script errors are errors")
+
+
+func test_log_batches_update_the_view_once() -> void:
+	var view = Panku.module_manager.get_module("native_logger").logger_ui
+	await get_tree().create_timer(0.3).timeout
+	var updates := []
+	var on_update := func(bbcode): updates.append(bbcode)
+	view.content_updated.connect(on_update)
+	for i in 1000:
+		view.add_log("batch %d" % i, 1)
+	view.add_log("batch 999", 1)
+	check(updates.size(), 0, "the view is not updated for every log")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	view.content_updated.disconnect(on_update)
+	check(updates.size(), 1, "the view is updated once per batch")
+	check(updates.size() > 0 and updates.back().contains("[b](2)[/b] batch 999"), true, "the last log is shown")
