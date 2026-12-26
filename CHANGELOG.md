@@ -14,6 +14,8 @@ See #225
 See #220
 - [x] **Bugfix: errors and warnings are shown as plain messages in the native logger in recent Godot versions.**
 Errors reported by the engine, scripts and shaders are recognized now as well.
+- [x] **Bugfix: the game freezes when a lot of messages are logged at once.**
+See #188
 - [x] **Bugfix: autoloads stored as UIDs are not recognized (Godot 4.4+).**
 See #224
 - [x] **Bugfix: broken config file prevents the console from loading.**

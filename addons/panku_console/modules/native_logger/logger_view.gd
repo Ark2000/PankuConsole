@@ -18,6 +18,7 @@ const MAX_LOGS = 128
 
 var current_filter:String = ""
 var logs:Array = []
+var _update_queued:bool = false
 
 const CFG_LOGGER_TAGS = "logger_tags"
 const CFG_LOGGER_OUTPUT_FONT_SIZE = "logger_output_font_size"
@@ -39,7 +40,7 @@ func add_log(message:String, level:int):
 		if (last_log["message"] == message) and (Time.get_unix_time_from_system() - last_log["timestamp"] < 1.0):
 			last_log["count"] += 1
 			last_log["timestamp"] = Time.get_unix_time_from_system()
-			update_view()
+			_queue_update_view()
 			return
 
 	logs.push_back({
@@ -53,7 +54,14 @@ func add_log(message:String, level:int):
 	if logs.size() >= MAX_LOGS:
 		logs = logs.slice(int(MAX_LOGS / 2))
 
-	update_view()
+	_queue_update_view()
+
+# Rebuilding the view is slow and logs often arrive in large batches, so do it once per batch.
+func _queue_update_view():
+	if _update_queued:
+		return
+	_update_queued = true
+	update_view.call_deferred()
 
 func search(filter_string:String):
 	current_filter = filter_string
@@ -92,6 +100,7 @@ func add_tag(filter_string:String):
 	tags_container2.show()
 
 func update_view():
+	_update_queued = false
 	#TODO: optimization
 	var result:PackedStringArray = PackedStringArray()
 
