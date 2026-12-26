@@ -41,10 +41,38 @@ const type_names = {
 	TYPE_PACKED_COLOR_ARRAY: "PackedColorArray",
 }
 
+const ScriptErrorWatcher := preload("./script_error_watcher.gd")
+const Assignment := preload("./assignment.gd")
+
+# Statements are not supported by `Expression`, and compiling them as GDScript would
+# freeze the game in the debugger on every typo, so they are rejected with a clear message.
+const STATEMENT_KEYWORDS: Array[String] = [
+	"var", "const", "for", "while", "if", "match", "return", "await", "func", "class", "pass",
+]
+
 var _envs = {}
 var _envs_info = {}
 var _expression = Expression.new()
 var _base_instance:Object
+
+# Engine singletons such as `Engine`, `OS` or `Input`, name -> object
+var _engine_singletons := {}
+
+# Null if the engine is too old to have the `Logger` class (Godot 4.4 and older).
+var _error_watcher:Object = null
+
+func _init():
+	for singleton_name in Engine.get_singleton_list():
+		var singleton := Engine.get_singleton(singleton_name)
+		if singleton != null:
+			_engine_singletons[singleton_name] = singleton
+	_error_watcher = ScriptErrorWatcher.create()
+	if _error_watcher:
+		OS.call("add_logger", _error_watcher)
+
+func _notification(what:int):
+	if what == NOTIFICATION_PREDELETE and _error_watcher != null:
+		OS.call("remove_logger", _error_watcher)
 
 func set_base_instance(base_instance:Object):
 	_base_instance = base_instance
@@ -72,7 +100,7 @@ func register_env(env_name:String, env:Object):
 			_envs_info[keyword] = env_info[k]
 
 ## Return the environment object or [code]null[/code] by its name.
-func get_env(env_name:String) -> Node:
+func get_env(env_name:String) -> Object:
 	return _envs.get(env_name)
 
 ## Remove the environment named [code]env_name[/code]
@@ -83,9 +111,42 @@ func remove_env(env_name:String):
 			if k.begins_with(env_name + "."):
 				_envs_info.erase(k)
 
-#Execute an expression in a preset environment.
+## Execute an expression, or an assignment like [code]player.hp = 10[/code], in the preset environment.
+## [br]Returns [code]{"failed": bool, "result": Variant}[/code]. If it failed, the result is the error message.
+## [br]Since Godot 4.5 a script error raised by the called code is reported as a failure too.
+## This only works in debug builds, because release builds do not report script errors.
 func execute(exp:String) -> Dictionary:
-	return execute_exp(exp, _expression, _base_instance, _envs)
+	# registered objects take precedence over engine singletons
+	var env := _engine_singletons.duplicate()
+	env.merge(_envs, true)
+
+	var keyword := _get_statement_keyword(exp)
+	if keyword != "":
+		return {
+			"failed": true,
+			"result": "'%s' statements are not supported, only expressions and assignments are." % keyword
+		}
+
+	# An expression may run another one (e.g. through a button), so keep the outer state.
+	var outer_errors = _error_watcher.begin() if _error_watcher else null
+
+	var result:Dictionary
+	var assignment := Assignment.parse(exp)
+	if assignment.is_empty():
+		result = execute_exp(exp, _expression, _base_instance, env)
+	else:
+		result = Assignment.execute(assignment, _base_instance, env)
+
+	if _error_watcher:
+		var errors:PackedStringArray = _error_watcher.end(outer_errors)
+		if not errors.is_empty():
+			result = {"failed": true, "result": "\n".join(errors)}
+
+	return result
+
+func _get_statement_keyword(exp:String) -> String:
+	var first_word := exp.strip_edges().get_slice(" ", 0).trim_suffix(":")
+	return first_word if first_word in STATEMENT_KEYWORDS and not _envs.has(first_word) else ""
 
 # TODO: not used
 func get_available_export_objs() -> Array:
@@ -135,6 +196,10 @@ func parse_exp(exp:String, allow_empty:=false):
 		"hints_bbcode": hints_bbcode,
 		"hints_value": hints_value
 	}
+
+# Newer engine versions may have types we don't know about.
+static func get_type_name(type:int) -> String:
+	return type_names.get(type, "Variant")
 
 static func search_and_sort_and_highlight(s:String, li:Array):
 	s = s.lstrip(" ").rstrip(" ")
@@ -186,7 +251,7 @@ static func extract_info_from_script(script:Script):
 		if m["name"] != "" and m["name"].is_valid_identifier() and !m["name"].begins_with("_"):
 			var args = []
 			for a in m["args"]:
-				args.push_back("[color=cyan]%s[/color][color=gray]:[/color][color=orange]%s[/color]"%[a["name"], type_names[a["type"]]])
+				args.push_back("[color=cyan]%s[/color][color=gray]:[/color][color=orange]%s[/color]"%[a["name"], get_type_name(a["type"])])
 			result[m["name"]] = {
 				"type": "method",
 				"bbcode_postfix": "(%s)"%("[color=gray], [/color]".join(PackedStringArray(args)))
@@ -195,7 +260,7 @@ static func extract_info_from_script(script:Script):
 		if p["name"] != "" and !p["name"].begins_with("_") and p["name"].is_valid_identifier():
 			result[p["name"]] = {
 				"type": "property",
-				"bbcode_postfix":"[color=gray]:[/color][color=orange]%s[/color]"%type_names[p["type"]]
+				"bbcode_postfix":"[color=gray]:[/color][color=orange]%s[/color]"%get_type_name(p["type"])
 			}
 
 	var constant_map = script.get_script_constant_map()
@@ -204,10 +269,10 @@ static func extract_info_from_script(script:Script):
 		if !c.begins_with("_"):
 			result[c] = {
 				"type": "constant",
-				"bbcode_postfix":"[color=gray]:[/color][color=orange]%s[/color]"%type_names[typeof(constant_map[c])]
+				"bbcode_postfix":"[color=gray]:[/color][color=orange]%s[/color]"%get_type_name(typeof(constant_map[c]))
 			}
 		elif c.begins_with("_HELP_") and c.length() > 6 and typeof(constant_map[c]) == TYPE_STRING:
-			var key = c.lstrip("_HELP_")
+			var key = c.trim_prefix("_HELP_")
 			help_info[key] = constant_map[c]
 
 	for k in result:
