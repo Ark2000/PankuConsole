@@ -1,6 +1,6 @@
 # Change Log
 
-## [1.8.0] Compatibility Update
+## [1.7.10] Maintenance Update
 
 Tested with Godot 4.2, 4.3, 4.4, 4.5, 4.7 and 4.8.
 
