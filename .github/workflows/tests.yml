@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.3", "4.4.1", "4.5.2", "4.6.3", "4.7.2", "4.8"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot
+        run: |
+          name=Godot_v${{ matrix.godot }}-stable_linux.x86_64
+          curl -sfLo godot.zip "https://github.com/godotengine/godot/releases/download/${{ matrix.godot }}-stable/$name.zip"
+          unzip -q godot.zip -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/$name" "$RUNNER_TEMP/godot"
+          rm godot.zip
+
+      - name: Import
+        run: timeout 300 "$RUNNER_TEMP/godot" --headless --path . --import
+
+      - name: Run tests
+        run: timeout 120 "$RUNNER_TEMP/godot" --headless --path . res://tests/run_tests.tscn
