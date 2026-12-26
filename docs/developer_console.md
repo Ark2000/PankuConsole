@@ -14,11 +14,15 @@ In short, an expression is a set of constants, variables or function calls conne
 
 Expressions are implemented independently of GDScript and have nothing to do with the programming language you are currently using. If you want to know more, you can check the corresponding [Godot documentation](https://docs.godotengine.org/en/stable/tutorials/scripting/evaluating_expressions.html?highlight=expression).
 
-> **Note**: Statements like `player.hp = 100` are not expressions. If you want to perform an assignment in an expression, you can use the `set` method of `Object`, for example `player.set("hp", 100)`, which is a legal expression.
+In addition to expressions, you can use assignments like `player.hp = 100`, `player.position.x += 10` or `player.items[0] = null`. The new value will be printed.
+
+> **Note**: Other statements such as `var`, `for` or `if` are not supported.
+
+If the code you called raises a script error, it will be displayed in the console. This requires Godot 4.5+ and a debug build.
 
 ## Access Your Objects
 
-By default, the execution environment contains all modules' environment variable, all methods under `@GlobalScope`(such as `print`, `round`, etc.), and some basic class constructors(such as `Vector2()`, `Array()`).
+By default, the execution environment contains all modules' environment variable, all methods under `@GlobalScope`(such as `print`, `round`, etc.), engine singletons(such as `Engine`, `OS`, `Input`), and some basic class constructors(such as `Vector2()`, `Array()`).
 
 Your **current scene root** (the last child of `get_tree().root`) will be automatically registered and updated as `current` in the expression execution environment. This means that you can access anything in your scene root script directly, which is very convenient.For example, if you have a `player` variable in your scene root script, you can access it directly in the expression by typing `current.player` or `current.player.hp`.
 

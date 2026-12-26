@@ -1,5 +1,29 @@
 # Change Log
 
+## [1.7.10] Maintenance Update
+
+Tested with Godot 4.2, 4.3, 4.4, 4.5, 4.7 and 4.8.
+
+- [x] **Feat: assignments in the developer console**, e.g. `player.position.x += 10`.
+- [x] **Feat: access engine singletons in the developer console**, e.g. `Engine.max_fps`, `OS.get_name()`.
+- [x] **Improve: script errors raised by an expression are reported as a failure**, with the file and line.
+Requires Godot 4.5+ and a debug build.
+- [x] **Improve: replaced the CRT shader with a new one under the MIT license.** The old one was licensed for non-commercial use only.
+See #225
+- [x] **Improve: script UIDs are included.**
+See #220
+- [x] **Bugfix: errors and warnings are shown as plain messages in the native logger in recent Godot versions.**
+Errors reported by the engine, scripts and shaders are recognized now as well.
+- [x] **Bugfix: autoloads stored as UIDs are not recognized (Godot 4.4+).**
+See #224
+- [x] **Bugfix: broken config file prevents the console from loading.**
+See #223
+- [x] **Bugfix: `PankuConsolePlugin` can't be resolved in exported projects.**
+See #222
+- [x] **Bugfix: help text is not found for some names, e.g. `_HELP_PLAYER`.**
+- Added automated tests. See #32
+- Others. See #194 #196 #197 #198 #199 #204 #205 #207 #213 #214 #216 #217 #218
+
 ## [1.7.9] Maintenance Update
 
 - [X] **Bugfix: Config loading does not work in exported projects**

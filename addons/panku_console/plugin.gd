@@ -1,5 +1,5 @@
 @tool
-class_name PankuConsolePlugin
+# No class_name here: EditorPlugin does not exist in exported projects. See #222
 extends EditorPlugin
 
 const SINGLETON_NAME = "Panku"

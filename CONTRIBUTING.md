@@ -17,6 +17,15 @@ This document is a work in progress. It will be updated as the project progresse
 
 > Reference: [Godot GDScript guidelines](https://gdquest.gitbook.io/gdquests-guidelines/godot-gdscript-guidelines)
 
+# Tests
+
+Run the tests from the project root, the exit code is the number of failed checks:
+
+```sh
+godot --headless --path . --import
+godot --headless --path . res://tests/run_tests.tscn
+```
+
 # Commit Conventions
 
 #TODO

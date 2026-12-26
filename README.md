@@ -84,7 +84,7 @@ Which is the same as downloading `godot4_asset_library` branch (always points to
 
 For more information about plugin installation, you can visit the corresponding [Godot documentation 📚](https://docs.godotengine.org/en/stable/tutorials/plugins/editor/installing_plugins.html).
 
-> **Note**: Panku Console currently only supports Godot version 4.x, 3.x support is still in progress.
+> **Note**: Panku Console is tested with Godot 4.2 - 4.8. Godot 3.x is not supported.
 
 # Contribute 🤝
 

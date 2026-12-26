@@ -55,7 +55,13 @@ func _update_project_singleton_files() -> void:
 	_user_singleton_files.clear()
 	for property in ProjectSettings.get_property_list():
 		if property.name.begins_with(PROJECT_AUTOLOAD_PREFIX):
-			_user_singleton_files.append(ProjectSettings.get_setting(property.name).trim_prefix("*"))
+			var file: String = ProjectSettings.get_setting(property.name).trim_prefix("*")
+			# Since Godot 4.4 autoloads can be stored as UIDs.
+			if file.begins_with("uid://"):
+				var uid := ResourceUID.text_to_id(file)
+				if ResourceUID.has_id(uid):
+					file = ResourceUID.get_id_path(uid)
+			_user_singleton_files.append(file)
 
 
 # Check if given node is autoload singleton.

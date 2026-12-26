@@ -6,8 +6,20 @@ signal warning_msg_received(msg:String)
 signal info_msg_received(msg:String)
 
 const UPDATE_INTERVAL := 0.1
-const ERROR_MSG_PREFIX := "USER ERROR: "
-const WARNING_MSG_PREFIX := "USER WARNING: "
+# Godot 4.4 and older print "USER ERROR: " for push_error(), newer versions print "ERROR: ".
+# The rest comes from the engine itself, the script runtime and the shader compiler.
+const ERROR_MSG_PREFIXES: Array[String] = [
+	"USER ERROR: ",
+	"ERROR: ",
+	"USER SCRIPT ERROR: ",
+	"SCRIPT ERROR: ",
+	"USER SHADER ERROR: ",
+	"SHADER ERROR: ",
+]
+const WARNING_MSG_PREFIXES: Array[String] = [
+	"USER WARNING: ",
+	"WARNING: ",
+]
 #Any logs with three spaces at the beginning will be ignored.
 const IGNORE_PREFIX := "   "
 
@@ -51,9 +63,16 @@ func _read_data():
 		var new_line = godot_log.get_line()
 		if new_line.begins_with(IGNORE_PREFIX):
 			continue
-		if new_line.begins_with(ERROR_MSG_PREFIX):
-			error_msg_received.emit(new_line.trim_prefix(ERROR_MSG_PREFIX))
-		elif new_line.begins_with(WARNING_MSG_PREFIX):
-			warning_msg_received.emit(new_line.trim_prefix(WARNING_MSG_PREFIX))
-		else:
-			info_msg_received.emit(new_line)
+		_emit_line(new_line)
+
+
+func _emit_line(line: String) -> void:
+	for prefix in ERROR_MSG_PREFIXES:
+		if line.begins_with(prefix):
+			error_msg_received.emit(line.trim_prefix(prefix))
+			return
+	for prefix in WARNING_MSG_PREFIXES:
+		if line.begins_with(prefix):
+			warning_msg_received.emit(line.trim_prefix(prefix))
+			return
+	info_msg_received.emit(line)
