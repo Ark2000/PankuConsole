@@ -1,6 +1,8 @@
 # Change Log
 
-## [Unreleased]
+## [1.8.0] Community Update
+
+Tested with Godot 4.3, 4.4, 4.5, 4.6, 4.7 and 4.8.
 
 - [x] **Feat: colors and styles of `print_rich()` are shown in the native logger.** Requires Godot 4.5+.
 See #133
