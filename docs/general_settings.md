@@ -8,6 +8,10 @@ Each module provides its own settings by `opt.gd` and General Settings module wi
 
 Since General Settings itself is also a module, it as well provides its own settings as `common_settings`.
 
+## OS Windows
+
+Turn on `enable_os_window` to get a button that moves a window out of the game window. With `os_window_by_default` windows are opened outside right away. This affects your project, since `gui_embed_subwindows` of the root viewport is turned off.
+
 ## Related Commands
 
 - `general_settings.open()`

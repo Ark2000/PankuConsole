@@ -20,6 +20,14 @@ extends ModuleOptions
 	get:
 		return _module.core.windows_manager.os_popup_btn_enabled
 
+@export var export_comment_os_window_by_default = "Open windows outside of the game window right away. Requires enable_os_window."
+
+@export var os_window_by_default := false:
+	set(v):
+		_module.core.windows_manager.os_window_by_default = v
+	get:
+		return _module.core.windows_manager.os_window_by_default
+
 @export var os_window_bg_color:Color:
 	set(v):
 		_module.core.windows_manager.set_os_window_bg_color(v)
