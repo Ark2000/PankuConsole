@@ -158,6 +158,7 @@ func get_persistent_data() -> Dictionary:
 func load_persistent_data(data:Dictionary):
 	group_toggle_button.text = data["group_name"]
 	for child in exp_container.get_children():
+		exp_container.remove_child(child)
 		child.queue_free()
 	for exp in data["expressions"]:
 		if is_button_group:

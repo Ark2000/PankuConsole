@@ -325,8 +325,8 @@ func test_expression_buttons() -> void:
 		{"group_name": "values", "expressions": ["t.hp"]},
 		{"type": "buttons", "group_name": "cheats", "expressions": [{"name": "Heal", "expression": "t.hp = 99"}]},
 	]
+	# replaced groups must be gone right away, otherwise they could be saved again
 	ui.load_persistent_data(data)
-	await get_tree().process_frame
 	check(ui.get_persistent_data(), data, "groups are saved and loaded")
 	var item = ui.groups_container.get_child(1).exp_container.get_child(0)
 	check(item.run_btn.text, "Heal", "button name")

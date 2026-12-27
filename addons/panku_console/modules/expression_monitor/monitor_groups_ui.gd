@@ -51,6 +51,7 @@ func get_persistent_data() -> Array:
 
 func load_persistent_data(data:Array):
 	for child in groups_container.get_children():
+		groups_container.remove_child(child)
 		child.queue_free()
 	for group_data in data:
 		var group_ui = add_group(group_data.get("type", "") == MonitorGroup.TYPE_BUTTONS)
