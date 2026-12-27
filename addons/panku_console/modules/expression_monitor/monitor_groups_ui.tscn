@@ -25,7 +25,14 @@ layout_mode = 2
 
 [node name="AddGroupButton" type="Button" parent="."]
 layout_mode = 2
-text = "Add New Group"
+text = "Add New Monitor Group"
+icon = ExtResource("4_utrvo")
+alignment = 0
+expand_icon = true
+
+[node name="AddButtonGroupButton" type="Button" parent="."]
+layout_mode = 2
+text = "Add New Button Group"
 icon = ExtResource("4_utrvo")
 alignment = 0
 expand_icon = true

@@ -56,16 +56,19 @@ func load_window_data(window:PankuLynxWindow):
 		Control.PRESET_BOTTOM_RIGHT,
 	][randi()%9]))
 	window.size = load_module_data("window_size", window.get_normal_window_size())
+	window.set_os_window_rect(load_module_data("os_window_rect", Rect2i()))
 	window.set_window_visibility(load_module_data("window_visibility", false))
 
 func save_window_data(window:PankuLynxWindow):
 	_save_window_geometry(window)
-	save_module_data("window_visibility", window.visible)
+	save_module_data("window_visibility", window.get_window_visibility())
 
 
 func _save_window_geometry(window:PankuLynxWindow):
 	save_module_data("window_position", window.position)
 	save_module_data("window_size", window.get_normal_window_size())
+	if window.get_os_window_rect().has_area():
+		save_module_data("os_window_rect", window.get_os_window_rect())
 
 
 # Add hook to window to auto save its geometry on close.

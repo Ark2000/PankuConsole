@@ -46,7 +46,7 @@ func init_module():
 	core.toggle_console_action_just_pressed.connect(
 		func():
 			if gui_mode == InputMode.Window:
-				if window.visible:
+				if window.get_window_visibility():
 					window.hide_window()
 				else:
 					window.show_window()
@@ -126,7 +126,7 @@ func update_gui_state():
 
 func open_window():
 	if gui_mode == InputMode.Window:
-		if not window.visible:
+		if not window.get_window_visibility():
 			window.show_window()
 		else:
 			core.notify("The window is alreay opened.")

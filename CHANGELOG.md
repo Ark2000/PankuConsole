@@ -1,5 +1,27 @@
 # Change Log
 
+## [1.8.0] Community Update
+
+Tested with Godot 4.3, 4.4, 4.5, 4.6, 4.7 and 4.8.
+
+- [x] **Feat: colors and styles of `print_rich()` are shown in the native logger.** Requires Godot 4.5+.
+See #133
+- [x] **Feat: `print_debug()` shows the file and line in the native logger.**
+Godot 4.4 and older only report them when the game is started from the editor. See #134
+- [x] **Feat: logs can disappear from the screen overlay after a while.** Off by default, see `screen_overlay_lifetime`.
+See #208
+- [x] **Feat: expression buttons**, available as button groups in the expression monitor.
+See #124
+- [x] **Feat: open windows as OS windows by default**, see `os_window_by_default`. Their position and size are remembered.
+See #182
+- [x] **Feat: use your own shader instead of the CRT one**, e.g. `screen_crt_effect.set_shader("res://my.gdshader")`.
+See #143
+- [x] **Feat: alerts for leaked (orphan) nodes.** Off by default, see `orphan_node_alert`.
+See #146
+- [x] **Improve: the native logger doesn't need file logging in Godot 4.5+.**
+- [x] **Bugfix: `toggle_console` doesn't close the console when it's in an OS window.**
+- [x] **Bugfix: the escape key could close a window that is hidden or popped out.**
+
 ## [1.7.10] Maintenance Update
 
 Tested with Godot 4.2, 4.3, 4.4, 4.5, 4.7 and 4.8.

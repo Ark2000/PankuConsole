@@ -2,11 +2,14 @@
 class_name PankuLynxWindowsManager extends Control
 
 const CFG_ENABLE_OS_WINDOW = "enable_os_window"
+const CFG_OS_WINDOW_BY_DEFAULT = "os_window_by_default"
 const CFG_OS_WINDOW_BGCOLOR = "os_window_bg_color"
 
 @onready var console:PankuConsole = get_node(PankuConsole.SingletonPath)
 
 var os_popup_btn_enabled:bool
+# open windows as OS windows right away, requires `os_popup_btn_enabled`
+var os_window_by_default:bool
 var os_window_bg_color:Color
 
 func _ready():
@@ -51,6 +54,9 @@ func enable_os_popup_btns(b:bool):
 func get_enable_os_popup_btns() -> bool:
 	return os_popup_btn_enabled
 
+func should_open_os_window() -> bool:
+	return os_window_by_default and os_popup_btn_enabled and DisplayServer.has_feature(DisplayServer.FEATURE_SUBWINDOWS)
+
 func set_os_window_bg_color(c:Color):
 	os_window_bg_color = c
 	for w in get_children():
@@ -66,12 +72,14 @@ func get_os_window_bg_color() -> Color:
 func save_data():
 	var cfg = PankuConfig.get_config()
 	cfg[CFG_ENABLE_OS_WINDOW] = os_popup_btn_enabled
+	cfg[CFG_OS_WINDOW_BY_DEFAULT] = os_window_by_default
 	cfg[CFG_OS_WINDOW_BGCOLOR] = os_window_bg_color
 	PankuConfig.set_config(cfg)
 
 func load_data():
 	var cfg = PankuConfig.get_config()
 	enable_os_popup_btns(cfg.get(CFG_ENABLE_OS_WINDOW, false))
+	os_window_by_default = cfg.get(CFG_OS_WINDOW_BY_DEFAULT, false)
 	set_os_window_bg_color(cfg.get(CFG_OS_WINDOW_BGCOLOR, Color("#2b2e32")))
 
 func _notification(what):

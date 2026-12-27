@@ -45,7 +45,7 @@ func init_module():
 		func(msg:String):
 			logger_ui.add_log(msg, 1)
 	)
-	logger_ui.content_updated.connect(
+	logger_ui.overlay_updated.connect(
 		func(bbcode:String):
 			output_overlay.text = bbcode
 	)
@@ -63,6 +63,7 @@ func init_module():
 	get_module_opt().screen_overlay_color = load_module_data("screen_overlay_color", Color(1, 1, 1, 0.878))
 	get_module_opt().screen_overlay_font_shadow = load_module_data("screen_overlay_font_shadow", false)
 	get_module_opt().screen_overlay_override_font_size = load_module_data("screen_overlay_override_font_size", 0)
+	get_module_opt().screen_overlay_lifetime = load_module_data("screen_overlay_lifetime", 0.0)
 	get_module_opt().show_timestamp = load_module_data("show_timestamp", true)
 	logger_ui.load_data(load_module_data("logger_tags", ["[error]", "[warning]"]))
 
@@ -93,6 +94,10 @@ func set_overlay_display_mode(mode:ScreenOverlayDisplayMode):
 		output_overlay.visible = core.get_shell_visibility()
 	elif output_overlay_display_mode == ScreenOverlayDisplayMode.NeverShow:
 		output_overlay.visible = false
+
+func set_overlay_lifetime(v:float):
+	logger_ui.overlay_lifetime = maxf(v, 0.0)
+	logger_ui.update_view()
 
 func set_show_timestamp(v:bool):
 	show_timestamp = v

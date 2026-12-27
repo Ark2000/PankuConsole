@@ -41,6 +41,8 @@ var _drag_start_position_global:Vector2
 var _is_resizing := false
 var _resize_start_position:Vector2
 var _os_window:Window
+# last geometry of the OS window, relative to the main window
+var _os_window_rect:Rect2i
 var _content:Control
 var _size_before_folded:Vector2
 var _folded:bool = false
@@ -113,10 +115,11 @@ func _init_os_window():
 	#switch back to embed window when os window close requested
 	_os_window.close_requested.connect(
 		func():
-			_os_window.remove_child(_content)
-			_os_window.hide()
-			set_content(_content)
-			show()
+			_leave_os_window()
+			if _should_open_os_window():
+				close_window()
+			else:
+				show()
 	)
 	if get_parent().has_method("get_os_window_bg_color"):
 		color_rect.color = get_parent().get_os_window_bg_color()
@@ -129,28 +132,65 @@ func switch_to_os_window():
 		_init_os_window()
 	_container.remove_child(_content)
 	_os_window.add_child(_content)
-	_os_window.size = size
 	_os_window.title = _title_btn.text
-	_os_window.position = Vector2(DisplayServer.window_get_position(0)) + position
+	if not _os_window_rect.has_area():
+		_os_window_rect = Rect2i(position, size)
+	_os_window.position = DisplayServer.window_get_position(0) + _os_window_rect.position
+	_os_window.size = _os_window_rect.size
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_os_window.show()
 	hide()
 
+# Move the content back without showing this window
+func _leave_os_window():
+	_os_window_rect = get_os_window_rect()
+	_os_window.remove_child(_content)
+	_os_window.hide()
+	set_content(_content)
+
+func is_os_window_open() -> bool:
+	return _os_window != null and _os_window.visible
+
+func get_os_window_rect() -> Rect2i:
+	if is_os_window_open():
+		return Rect2i(_os_window.position - DisplayServer.window_get_position(0), _os_window.size)
+	return _os_window_rect
+
+func set_os_window_rect(rect:Rect2i):
+	_os_window_rect = rect
+
+func _should_open_os_window() -> bool:
+	var manager := get_parent()
+	return manager != null and manager.has_method("should_open_os_window") and manager.should_open_os_window()
+
+func _open_os_window_if_needed():
+	if visible and _content != null and is_inside_tree() and _should_open_os_window():
+		switch_to_os_window()
+
+func close_window():
+	window_closed.emit()
+	if queue_free_on_close:
+		queue_free()
+	else:
+		hide()
+
 func show_window():
-	if _os_window and _os_window.visible:
+	if is_os_window_open():
 		return
 	show()
 	move_to_front()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.2)
+	# Windows are often shown and hidden again while they are being set up, so wait for the final state.
+	_open_os_window_if_needed.call_deferred()
 
 func hide_window():
-	if _os_window and _os_window.visible:
-		_os_window.close_requested.emit()
+	if is_os_window_open():
+		_leave_os_window()
 	hide()
 
 func toggle_window_visibility():
-	if _os_window.visible or visible:
+	if get_window_visibility():
 		hide_window()
 	else:
 		show_window()
@@ -160,7 +200,7 @@ func set_window_visibility(b:bool):
 	else: hide_window()
 
 func get_window_visibility() -> bool:
-	return visible or _os_window.visible
+	return visible or is_os_window_open()
 
 func set_window_title_text(text:String):
 	if _os_window and _os_window.visible:
@@ -199,14 +239,7 @@ func _ready():
 		func():
 			_is_resizing = false
 	)
-	_close_btn.pressed.connect(
-		func():
-			window_closed.emit()
-			if queue_free_on_close:
-				queue_free()
-			else:
-				hide()
-	)
+	_close_btn.pressed.connect(close_window)
 
 	_title_btn.button.gui_input.connect(
 		func(e):
@@ -248,18 +281,14 @@ func _ready():
 
 func _input(e):
 	#release focus when you click outside of the window
-	if is_visible:
+	if is_visible_in_tree():
 		if e is InputEventMouseButton and e.pressed:
 			if !get_global_rect().has_point(get_global_mouse_position()):
 				var f = get_viewport().gui_get_focus_owner()
 				if f and is_ancestor_of(f):
 					f.release_focus()
 		if e is InputEventKey and e.keycode == KEY_ESCAPE and e.pressed and get_global_rect().has_point(get_global_mouse_position()):
-			window_closed.emit()
-			if queue_free_on_close:
-				queue_free()
-			else:
-				hide()
+			close_window()
 
 func _process(delta: float) -> void:
 	if !no_move and _is_dragging:

@@ -38,3 +38,25 @@ func reload_current_scene():
 @export var readonly_performance_info:String:
 	get:
 		return _module.get_performance_info(count_nodes)
+
+@export var export_comment_orphan_nodes = "Log a warning when the number of orphan nodes grows above the threshold. Debug builds only."
+
+@export var orphan_node_alert := false:
+	set(v):
+		_module.orphan_alert_enabled = v
+		_module.update_orphan_timer()
+	get:
+		return _module.orphan_alert_enabled
+
+@export_range(0.5, 60.0, 0.5) var orphan_node_check_interval := 5.0:
+	set(v):
+		_module.orphan_check_interval = v
+		_module.update_orphan_timer()
+	get:
+		return _module.orphan_check_interval
+
+@export var orphan_node_threshold := 0:
+	set(v):
+		_module.orphan_threshold = v
+	get:
+		return _module.orphan_threshold

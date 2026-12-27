@@ -1,0 +1,55 @@
+[gd_scene load_steps=6 format=3 uid="uid://bpk3nq7w2xv5e"]
+
+[ext_resource type="Script" path="res://addons/panku_console/modules/expression_monitor/expression_button_item.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://drn5t13m088fb" path="res://addons/panku_console/common/panku_button.tscn" id="2_button"]
+[ext_resource type="Texture2D" uid="uid://8g5afcuanbl6" path="res://addons/panku_console/res/icons2/close.svg" id="3_close"]
+[ext_resource type="Texture2D" uid="uid://2cjvp0dp8ede" path="res://addons/panku_console/res/icons2/check-svgrepo-com.svg" id="4_check"]
+[ext_resource type="Texture2D" uid="uid://brf6iwx4r6bdd" path="res://addons/panku_console/res/icons2/rename-svgrepo-com.svg" id="5_edit"]
+
+[node name="ExpressionButtonItem" type="HBoxContainer" node_paths=PackedStringArray("run_btn", "edit_btn", "remove_btn", "name_edit", "expr_edit", "confirm_btn")]
+size_flags_horizontal = 3
+script = ExtResource("1_script")
+run_btn = NodePath("RunButton")
+edit_btn = NodePath("EditButton")
+remove_btn = NodePath("RemoveButton")
+name_edit = NodePath("NameEdit")
+expr_edit = NodePath("ExpressionEdit")
+confirm_btn = NodePath("ConfirmButton")
+
+[node name="RunButton" type="Button" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="EditButton" parent="." instance=ExtResource("2_button")]
+layout_mode = 2
+
+[node name="TextureRect" parent="EditButton/HBoxContainer" index="0"]
+texture = ExtResource("5_edit")
+
+[node name="RemoveButton" parent="." instance=ExtResource("2_button")]
+layout_mode = 2
+
+[node name="TextureRect" parent="RemoveButton/HBoxContainer" index="0"]
+texture = ExtResource("3_close")
+
+[node name="NameEdit" type="LineEdit" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Name"
+
+[node name="ExpressionEdit" type="LineEdit" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
+placeholder_text = "Input expression here..."
+
+[node name="ConfirmButton" parent="." instance=ExtResource("2_button")]
+layout_mode = 2
+
+[node name="TextureRect" parent="ConfirmButton/HBoxContainer" index="0"]
+texture = ExtResource("4_check")
+
+[editable path="EditButton"]
+[editable path="RemoveButton"]
+[editable path="ConfirmButton"]

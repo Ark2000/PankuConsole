@@ -1,7 +1,22 @@
 class_name PankuModuleEngineTools extends PankuModule
 
+const MAX_LISTED_ORPHANS := 5
+
+var orphan_alert_enabled := false
+var orphan_check_interval := 5.0
+var orphan_threshold := 0
+var _orphan_timer:Timer
+var _last_orphan_count := 0
+
 func init_module():
+	_orphan_timer = Timer.new()
+	_orphan_timer.timeout.connect(check_orphan_nodes)
+	add_child(_orphan_timer)
+
 	get_module_opt().count_nodes = load_module_data("count_nodes", false)
+	get_module_opt().orphan_node_threshold = load_module_data("orphan_node_threshold", 0)
+	get_module_opt().orphan_node_check_interval = load_module_data("orphan_node_check_interval", 5.0)
+	get_module_opt().orphan_node_alert = load_module_data("orphan_node_alert", false)
 	super.init_module()
 
 func toggle_fullscreen() -> void:
@@ -70,3 +85,40 @@ func toggle_2d_collision_shape_visibility() -> void:
 func reload_current_scene() -> void:
 	core.get_tree().reload_current_scene()
 	core.notify("Scene reloaded")
+
+func update_orphan_timer() -> void:
+	_last_orphan_count = 0
+	if orphan_alert_enabled:
+		_orphan_timer.start(maxf(orphan_check_interval, 0.5))
+	else:
+		_orphan_timer.stop()
+
+# Nodes outside of the scene tree are never freed automatically, so a growing number of them is usually a leak.
+# Only debug builds count them.
+func check_orphan_nodes() -> void:
+	var count := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	# don't repeat the same alert over and over
+	if count > orphan_threshold and count > _last_orphan_count:
+		push_warning("%d orphan nodes detected (%+d)%s" % [count, count - _last_orphan_count, _describe_orphans()])
+	_last_orphan_count = count
+
+func _describe_orphans() -> String:
+	if not ClassDB.class_has_method("Node", "get_orphan_node_ids"):
+		return ""
+	var descriptions := PackedStringArray()
+	# newest nodes have the highest chance to be the reason of the alert
+	var ids:Array = core.call("get_orphan_node_ids")
+	ids.reverse()
+	for id in ids:
+		var node := instance_from_id(id) as Node
+		if node == null or node.get_parent() != null:
+			continue
+		if descriptions.size() == MAX_LISTED_ORPHANS:
+			descriptions.append("...")
+			break
+		var script:Script = node.get_script()
+		descriptions.append("%s (%s)" % [
+			node.name if node.name != &"" else &"<unnamed>",
+			script.resource_path if script and script.resource_path else node.get_class()
+		])
+	return ": " + ", ".join(descriptions) if descriptions.size() > 0 else ""
