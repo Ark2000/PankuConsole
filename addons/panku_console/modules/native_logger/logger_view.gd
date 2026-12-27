@@ -1,6 +1,7 @@
 extends Control
 
 signal content_updated(bbcode:String)
+signal overlay_updated(bbcode:String)
 
 var console:PankuConsole
 var _module:PankuModule
@@ -19,6 +20,10 @@ const MAX_LOGS = 128
 var current_filter:String = ""
 var logs:Array = []
 var _update_queued:bool = false
+
+# how long logs stay in the overlay in seconds, 0 means forever
+var overlay_lifetime:float = 0.0
+var _overlay_timer:Timer
 
 const CFG_LOGGER_TAGS = "logger_tags"
 const CFG_LOGGER_OUTPUT_FONT_SIZE = "logger_output_font_size"
@@ -102,30 +107,47 @@ func add_tag(filter_string:String):
 func update_view():
 	_update_queued = false
 	#TODO: optimization
-	var result:PackedStringArray = PackedStringArray()
+	var lines := PackedStringArray()
+	var overlay_lines := PackedStringArray()
+	var now := Time.get_unix_time_from_system()
+	var next_expiration := INF
 
 	for log in logs:
 		if !current_filter.is_empty() and !log["message"].contains(current_filter):
 			continue
-		var s = ""
-		if log["level"] == 1:
-			s = log["message"]
-		elif log["level"] == 2:
-			s = "[color=#e1ed96]%s[/color]" % log["message"]
-		elif log["level"] == 3:
-			s = "[color=#dd7085]%s[/color]" % log["message"]
-		if log["count"] > 1:
-			s = "[b](%d)[/b] %s" % [log["count"], s]
-		# add timestamp prefix
-		if _module.show_timestamp:
-			var time_str := Time.get_time_string_from_unix_time(log["timestamp"] + Time.get_time_zone_from_system()['bias'] * 60)
-			s = "[color=#a0a0a0][%s][/color] %s" % [time_str, s]
-		result.append(s)
+		var line := _format_log(log)
+		lines.append(line)
+		var time_left:float = overlay_lifetime - (now - log["timestamp"])
+		if overlay_lifetime <= 0.0:
+			overlay_lines.append(line)
+		elif time_left > 0.0:
+			overlay_lines.append(line)
+			next_expiration = minf(next_expiration, time_left)
 
-	var content:String = "\n".join(result)
 	#sync content
+	var content := "\n".join(lines)
 	rlabel.text = content
 	content_updated.emit(content)
+	overlay_updated.emit("\n".join(overlay_lines))
+
+	if next_expiration < INF:
+		_overlay_timer.start(maxf(next_expiration, 0.1))
+	else:
+		_overlay_timer.stop()
+
+func _format_log(log:Dictionary) -> String:
+	var s:String = log["message"]
+	if log["level"] == 2:
+		s = "[color=#e1ed96]%s[/color]" % s
+	elif log["level"] == 3:
+		s = "[color=#dd7085]%s[/color]" % s
+	if log["count"] > 1:
+		s = "[b](%d)[/b] %s" % [log["count"], s]
+	# add timestamp prefix
+	if _module.show_timestamp:
+		var time_str := Time.get_time_string_from_unix_time(log["timestamp"] + Time.get_time_zone_from_system()['bias'] * 60)
+		s = "[color=#a0a0a0][%s][/color] %s" % [time_str, s]
+	return s
 
 func load_data(data:Array):
 	for item in data:
@@ -139,6 +161,11 @@ func get_data() -> Array:
 	return tags
 
 func _ready():
+	_overlay_timer = Timer.new()
+	_overlay_timer.one_shot = true
+	_overlay_timer.set("ignore_time_scale", true) # Godot 4.4+
+	_overlay_timer.timeout.connect(update_view)
+	add_child(_overlay_timer)
 
 	#ui callbacks
 	search_btn.pressed.connect(

@@ -2,11 +2,13 @@
 
 ![Native Logger](./assets/logger.png)
 
-With this logger, there's no need to modify any code. It's built upon Godot's native file logging system ,which means it automatically monitors Godot's native log functions like `print`, `printt`, `push_warning` and `push_error`.
+With this logger, there's no need to modify any code. It receives logs directly from the engine (Godot 4.4 and older: from the log file, so file logging has to be enabled), which means it automatically monitors Godot's native log functions like `print`, `printt`, `push_warning` and `push_error`.
 
 To help you easily filter through logs, you can use tags.
 
-known issue: [Does not support `print_rich`](https://github.com/Ark2000/PankuConsole/issues/133)
+Colors and styles of `print_rich` are supported in Godot 4.5+, older versions show plain text. `print_debug` shows the file and line it was called from.
+
+If the overlay covers too much of your game, set `screen_overlay_lifetime` to make logs disappear from it after a few seconds. They stay in the logger window.
 
 ## Related Commands
 

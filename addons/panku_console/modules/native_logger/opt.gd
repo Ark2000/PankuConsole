@@ -6,7 +6,7 @@ extends ModuleOptions
 func open_window():
 	_module.open_window()
 
-@export var export_comment_1 = "The logger is built upon the native engine file logging utility."
+@export var export_comment_1 = "The logger shows everything the engine logs. Godot 4.4 and older need file logging enabled."
 
 @export var export_button_open_engine_log_folder:String = "Open Engine Logs Folder"
 
@@ -15,6 +15,14 @@ func open_window():
 		_module.set_overlay_display_mode(v)
 	get:
 		return _module.output_overlay_display_mode
+
+@export var export_comment_2 = "Seconds before a message disappears from the overlay, 0 to keep it."
+
+@export_range(0.0, 60.0, 0.5) var screen_overlay_lifetime:float = 0.0:
+	set(v):
+		_module.set_overlay_lifetime(v)
+	get:
+		return _module.logger_ui.overlay_lifetime
 
 @export var show_timestamp:bool = true:
 	set(v):
